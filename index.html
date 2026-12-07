@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <!-- ======================================================================
-     ShowTime personal homepage · terminal style + top-to-bottom row scan
-     Single self-contained file: all CSS / JS inlined. Drop it at the root
-     of a GitHub Pages repo and it works.
-     Layers: window shell -> ASCII banner (row by row) -> console output
+     ShowTime personal homepage · terminal style + interactive shell
+     Single self-contained file, works on GitHub Pages.
+     Features: responsive terminal, simple command parser, root mode trigger
      ====================================================================== -->
 <html lang="zh-CN">
 <head>
@@ -21,6 +20,7 @@
     --cyan:#46d7ff;                     /* secondary: username / links */
     --amber:#ffd166;                    /* banner color 3 */
     --violet:#b388ff;                   /* banner color 4 */
+    --red:#ff5f57;                      /* for root prompt */
     --dim:#5f6f6a;                      /* muted text (comments) */
     --line:rgba(51,255,102,.14);        /* dividers / borders */
   }
@@ -31,35 +31,38 @@
   body{
     background:var(--bg);
     color:var(--ink);
-    /* Monospace stack: keeps the ASCII art aligned */
     font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
-    display:flex;align-items:center;justify-content:center;  /* center the terminal window */
+    display:flex;align-items:center;justify-content:center;
     padding:24px;
     min-height:100vh;
   }
 
   /* ---------- CRT decoration layers (decorative only, no pointer events) ---------- */
-  /* Layer 1: horizontal scanline texture */
   body::before{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);
     mix-blend-mode:overlay;
   }
-  /* Layer 2: corner vignette, mimics an old monitor */
   body::after{
     content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
     background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
   }
 
-  /* ---------- Terminal window shell ---------- */
+  /* ---------- Responsive terminal window: 75vw, mobile fallback ---------- */
   .terminal{
-    position:relative;z-index:1;         /* sits above the decoration layers */
-    width:100%;max-width:1080px;
+    position:relative;z-index:1;
+    width:75vw;
+    max-width:1100px;
     background:var(--panel);
     border:1px solid var(--line);
     border-radius:12px;
     box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 60px rgba(51,255,102,.06);
     overflow:hidden;
+  }
+  @media (max-width:700px){
+    .terminal{
+      width:94vw;
+    }
   }
 
   /* ---------- Title bar (fake window buttons) ---------- */
@@ -83,26 +86,25 @@
     display:flex;flex-direction:column;align-items:center;gap:28px;
   }
 
-  /* ---------- ASCII banner ----------
-     Each letter is drawn with its own character (s made of s, h made of h...)
-     on a 7-row dot matrix. Rows are stacked vertically with flex so each row
-     can be faded in independently for the scan effect. */
+  /* ---------- ASCII banner with hover skew ---------- */
   .banner{
-    font-size:clamp(7px,1.6vw,15px);   /* scales with viewport: works on phone and desktop */
+    font-size:clamp(7px,1.6vw,15px);
     line-height:1.15;
     letter-spacing:0;
-    white-space:pre;                    /* keep inline spaces so the pattern holds */
+    white-space:pre;
     text-align:center;
-    user-select:none;                   /* no text selection, protects the look */
+    user-select:none;
     display:flex;flex-direction:column;
-    filter:drop-shadow(0 0 6px rgba(51,255,102,.25));  /* subtle constant glow */
+    filter:drop-shadow(0 0 6px rgba(51,255,102,.25));
+    transition: transform 0.25s ease;
+    transform-origin: center;
   }
-  /* Each row is hidden by default and shown via .on — the base of the row scan */
+  .banner:hover {
+    transform: skewX(-10deg);
+  }
   .brow{opacity:0;transition:opacity .18s ease}
   .brow.on{opacity:1}
-  /* The row being scanned gets extra glow, acting as the scan head */
   .brow.scanning{text-shadow:0 0 10px rgba(51,255,102,.85)}
-  /* Four colors cycling across letters */
   .banner .g0{color:var(--green)}
   .banner .g1{color:var(--cyan)}
   .banner .g2{color:var(--amber)}
@@ -115,27 +117,44 @@
 
   /* ---------- Console output area ---------- */
   .console{
-    width:100%;max-width:720px;
+    width:100%;
     font-size:14.5px;line-height:1.9;
+    min-height:220px;
   }
   .line{display:flex;flex-wrap:wrap;gap:6px;min-height:1.9em}
-  .prompt{color:var(--green);white-space:nowrap}     /* prompt: guest@showtime:~$ */
-  .prompt .user{color:var(--cyan)}                   /* username inside the prompt */
-  .cmd{color:var(--ink)}                             /* typed command */
-  .comment{color:var(--dim)}                         /* output / notes */
+  .prompt-user{color:var(--cyan)}
+  .prompt-path{color:var(--ink)}
+  .prompt-symbol{color:var(--green)}
+  .prompt-symbol.root{color:var(--red)}
+  .cmd{color:var(--ink)}
+  .comment{color:var(--dim)}
+  .dir{color:var(--cyan)}
   .console a{
     color:var(--cyan);text-decoration:none;
     border-bottom:1px dashed var(--line);padding:0 2px;
   }
   .console a:hover{color:var(--green);border-bottom-color:var(--green)}
 
-  /* ---------- Blinking cursor ---------- */
+  /* ---------- Old DOS block cursor ---------- */
   .cursor{
-    display:inline-block;width:9px;height:1.15em;
-    background:var(--green);vertical-align:text-bottom;
-    animation:blink 1s steps(1) infinite;            /* steps(1) = hard on/off, like a real terminal */
+    display:inline-block;
+    width: .62em;
+    height: 1em;
+    background:var(--green);
+    vertical-align:text-bottom;
+    animation:blink 1s steps(1) infinite;
+  }
+  .cursor.root{
+    background:var(--red);
   }
   @keyframes blink{50%{opacity:0}}
+
+  /* hidden real input for shell capture */
+  #shell-input{
+    position:absolute;
+    left:-9999px;
+    opacity:0;
+  }
 
   /* ---------- Bottom-right corner tag ---------- */
   .footer{
@@ -146,89 +165,65 @@
   /* ---------- Narrow screen adjustments ---------- */
   @media (max-width:640px){
     .screen{padding:24px 16px 28px}
-    .banner{font-size:8px;overflow-x:auto}            /* smaller on phones, scroll if needed */
+    .banner{font-size:8px;overflow-x:auto}
     .console{font-size:13px}
   }
 </style>
 </head>
 <body>
-  <main class="terminal" aria-label="personal homepage terminal landing">
-    <!-- Fake window title bar -->
+  <main class="terminal" aria-label="personal homepage terminal landing" id="terminal">
     <header class="titlebar">
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
       <span class="path">zsh — guest@showtime: ~</span>
     </header>
 
     <section class="screen">
-      <!-- Banner container: content is generated by JS, stays empty here -->
-      <div class="banner" id="banner" aria-label="showtime"></div>
+      <div class="banner" id="banner" aria-label="SHOWTIME"></div>
       <div class="tagline">Display · Physics · Programming</div>
-
-      <!-- Console container: lines appended by JS -->
-      <div class="console" id="console" aria-live="polite"></div>
+      <div class="console" id="console"></div>
     </section>
 
+    <input id="shell-input" autocomplete="off" spellcheck="false">
     <span class="footer">github.io / knowledge-base</span>
   </main>
 
 <script>
 /* ======================================================================
-   1. Glyph table: 7 rows x 7 columns dot matrix
-      "#" = lit cell (rendered as the letter itself)
-      "." = empty cell (rendered as a non-breaking space)
-      Add a lowercase key here to support a new letter.
+   1. Glyph table: uppercase 7x7 dot matrix for SHOWTIME
    ====================================================================== */
 const FONT = {
   S:[".#####.","#.....#","#......",".#####.","......#","#.....#",".#####."],
-  h:["#......","#......","#......","#####..","#.....#","#.....#","#.....#"],
-  o:[".#####.","#.....#","#.....#","#.....#","#.....#","#.....#",".#####."],
-  w:["#.....#","#.....#","#.....#","#..#..#","#..#..#","##...##",".#...#."],
+  H:["#.....#","#.....#","#.....#","#######","#.....#","#.....#","#.....#"],
+  O:[".#####.","#.....#","#.....#","#.....#","#.....#","#.....#",".#####."],
+  W:["#.....#","#.....#","#.....#","#..#..#","#..#..#","##...##",".#...#."],
   T:["#######","...#...","...#...","...#...","...#...","...#...","...#..."],
-  i:["#######","...#...","...#...","...#...","...#...","...#...","#######"],
-  m:["#.....#","##...##","#.#.#.#","#..#..#","#.....#","#.....#","#.....#"],
-  e:["#######","#......","#......","#####..","#......","#......","#######"]
+  I:["#######","...#...","...#...","...#...","...#...","...#...","#######"],
+  M:["#.....#","##...##","#.#.#.#","#..#..#","#.....#","#.....#","#.....#"],
+  E:["#######","#......","#......","#####..","#......","#......","#######"]
 };
-
-/* Text to display (change this to retitle; every letter must exist in FONT) */
-const WORD = "ShowTime";
-/* Matrix height, fixed at 7 rows */
+const WORD = "SHOWTIME";
 const ROWS = 7;
 
-const bannerEl = document.getElementById("banner");  // banner container
-const rowEls = [];                                    // row DOM nodes, used by the animation
-/* Respect the OS "reduce motion" setting: render static output, skip animation */
+const bannerEl = document.getElementById("banner");
+const rowEls = [];
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ======================================================================
-   2. Build the banner
-      Approach: stitch each letter's matrix side by side into 7 rows,
-      replace "#" with the letter itself and "." with spaces,
-      then emit one .brow div per row.
-   ====================================================================== */
 (function renderBanner(){
-  /* rows[r] accumulates all HTML fragments for row r */
   const rows = Array.from({length:ROWS},()=>[]);
-
-  /* Walk letters, then rows, then cells */
   WORD.split("").forEach((ch, ci)=>{
     const glyph = FONT[ch];
-    if(!glyph) return;                 // skip missing glyphs instead of throwing
+    if(!glyph) return;
     glyph.forEach((row, r)=>{
       row.split("").forEach(c=>{
         if(c === "#"){
-          /* Lit cell: print the letter itself, color cycling every 4 letters */
           rows[r].push(`<span class="g${ci%4}">${ch}</span>`);
         }else{
-          /* Empty cell: non-breaking space keeps cell width identical */
           rows[r].push("&nbsp;");
         }
       });
-      /* Two spaces between letters for letter spacing */
       rows[r].push("&nbsp;&nbsp;");
     });
   });
-
-  /* One div per row, opacity:0 by default, lit up later by the scan */
   rows.forEach(r=>{
     const div = document.createElement("div");
     div.className = "brow";
@@ -238,98 +233,241 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
   });
 })();
 
-/* ======================================================================
-   3. Top-to-bottom row scan
-      Every 200ms light up the next row and drop the highlight from the
-      previous one. Call done() at the end to chain the console output.
-   ====================================================================== */
 function startBannerScan(done){
-  /* Reduced motion: show everything at once and move on */
   if(reduceMotion){
     rowEls.forEach(el=>el.classList.add("on"));
     done();
     return;
   }
-
-  let i = 0;                                  // index of the row being scanned
+  let i = 0;
   const timer = setInterval(()=>{
-    /* Clear the scan highlight on the previous row, keep it lit */
     if(i > 0) rowEls[i-1].classList.remove("scanning");
-
-    /* All rows done: stop the timer and hand over */
     if(i >= rowEls.length){
       clearInterval(timer);
       done();
       return;
     }
-
-    /* Light the current row and mark it as the scan head */
     rowEls[i].classList.add("on","scanning");
     i++;
-  }, 200);                                    // <-- scan speed: smaller is faster
+  }, 200);
 }
 
 /* ======================================================================
-   4. Console content
-      prompt:true  = input line with the prompt
-      prompt:false = indented output line
-      Directory links are placeholders for now; swap in real md paths later.
+   2. Interactive shell state
    ====================================================================== */
-const LINES = [
-  { prompt:true,  html:'<span class="cmd">cat welcome.md</span>' },
-  { prompt:false, html:'<span class="comment"># display engineering notes · device / circuit / optics / failure</span>' },
-  { prompt:true,  html:'<span class="cmd">ls notes/</span>' },
-  { prompt:false, html:'<a href="#01-circuit">01-circuit/</a>  <a href="#02-device">02-device/</a>  <a href="#03-optics">03-optics/</a>  <a href="#04-failure">04-failure/</a>' },
-  { prompt:true,  html:'<span class="cmd">./enter</span> <span class="comment"># choose a directory</span>' }
-];
-
 const consoleEl = document.getElementById("console");
+const shellInput = document.getElementById("shell-input");
+const terminal = document.getElementById("terminal");
 
-/* Append one line to the console area */
-function addLine(html, withPrompt){
+const FS = {
+  "~": {
+    type: "dir",
+    children: {
+      "circuit": { type: "dir", children: {} },
+      "device":  { type: "dir", children: {} },
+      "optics":  { type: "dir", children: {} },
+      "failure": { type: "dir", children: {} }
+    }
+  }
+};
+
+let state = {
+  cwd: "~",
+  root: false,
+  history: [],
+  histIndex: -1
+};
+
+function resolvePath(target){
+  if(target === "~") return "~";
+  if(target === ".."){
+    const parts = state.cwd.split("/");
+    if(parts.length <= 1) return "~";
+    parts.pop();
+    return parts.join("/");
+  }
+  if(target.startsWith("~/")){
+    return target;
+  }
+  return state.cwd === "~" ? `~/${target}` : `${state.cwd}/${target}`;
+}
+
+function getDirNode(path){
+  const parts = path.split("/");
+  let node = FS;
+  for(const p of parts){
+    if(!node[p]) return null;
+    node = node[p];
+  }
+  return node;
+}
+
+function printLine(html){
   const div = document.createElement("div");
   div.className = "line";
-  if(withPrompt){
-    /* Input line: prefix with the prompt */
-    div.innerHTML = `<span class="prompt"><span class="user">guest@showtime</span>:~$</span>${html}`;
-  }else{
-    /* Output line: 88px left gutter to align with the prompt */
-    div.innerHTML = `<span style="width:88px"></span>${html}`;
-  }
+  div.innerHTML = html;
   consoleEl.appendChild(div);
+  scrollBottom();
 }
 
-/* ======================================================================
-   5. Typed console output
-      Print one line every 480ms, then append a static blinking cursor.
-   ====================================================================== */
-function startConsole(){
-  /* Reduced motion: print everything at once */
-  if(reduceMotion){
-    LINES.forEach(l=>addLine(l.html, l.prompt));
-    return;
-  }
+function printPrompt(){
+  const user = state.root ? "root" : "guest";
+  const sym = state.root ? "#" : "$";
+  const symClass = state.root ? "prompt-symbol root" : "prompt-symbol";
+  const cursorClass = state.root ? "cursor root" : "cursor";
+  const div = document.createElement("div");
+  div.className = "line";
+  div.id = "prompt-line";
+  div.innerHTML = `
+    <span class="prompt-user">${user}</span>
+    <span class="prompt-path">@showtime:${state.cwd}</span>
+    <span class="${symClass}">${sym}</span>
+    <span class="cmd" id="cmd-text"></span>
+    <span class="${cursorClass}" id="cursor"></span>
+  `;
+  consoleEl.appendChild(div);
+  scrollBottom();
+}
 
-  let i = 0;
-  const timer = setInterval(()=>{
-    /* Done: stop the timer and leave a waiting cursor */
-    if(i >= LINES.length){
-      clearInterval(timer);
-      const cur = document.createElement("div");
-      cur.className = "line";
-      cur.innerHTML = `<span class="prompt"><span class="user">guest@showtime</span>:~$</span><span class="cursor"></span>`;
-      consoleEl.appendChild(cur);
-      return;
+function scrollBottom(){
+  consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+
+function clearPromptLine(){
+  const el = document.getElementById("prompt-line");
+  if(el) el.remove();
+}
+
+function runCommand(raw){
+  const cmd = raw.trim();
+  printLine(`<span class="cmd">${state.root ? "root@showtime#" : "guest@showtime$"} ${cmd}</span>`);
+  if(cmd === "") return;
+  state.history.push(cmd);
+  state.histIndex = state.history.length;
+
+  const tokens = cmd.split(/\s+/);
+  const main = tokens[0];
+  const arg = tokens.slice(1).join(" ");
+
+  switch(main){
+    case "ls": {
+      const targetPath = arg ? resolvePath(arg) : state.cwd;
+      const node = getDirNode(targetPath);
+      if(!node || node.type !== "dir"){
+        printLine(`<span class="comment">ls: no such directory</span>`);
+        break;
+      }
+      const names = Object.keys(node.children);
+      if(state.root) names.push("root.txt");
+      const out = names.map(n=>`<span class="dir">${n}/</span>`).join("  ");
+      printLine(`<span class="comment">${out || "(empty)"}</span>`);
+      break;
     }
-    addLine(LINES[i].html, LINES[i].prompt);
-    i++;
-  }, 480);                                    // <-- delay between output lines
+    case "cd": {
+      if(!arg || arg === "~"){
+        state.cwd = "~";
+        break;
+      }
+      const dest = resolvePath(arg);
+      const node = getDirNode(dest);
+      if(node && node.type === "dir"){
+        state.cwd = dest;
+      }else{
+        printLine(`<span class="comment">cd: directory not found</span>`);
+      }
+      break;
+    }
+    case "pwd":
+      printLine(`<span class="comment">${state.cwd}</span>`);
+      break;
+    case "whoami":
+      printLine(`<span class="comment">${state.root ? "root" : "guest"}</span>`);
+      break;
+    case "showtime":
+      state.root = true;
+      printLine(`<span class="comment">access granted, entering root mode</span>`);
+      break;
+    case "clear":
+      consoleEl.innerHTML = "";
+      break;
+    case "date":
+      printLine(`<span class="comment">${new Date().toString()}</span>`);
+      break;
+    case "help":
+      printLine(`<span class="comment">ls, cd, pwd, whoami, showtime, clear, date, help</span>`);
+      break;
+    default:
+      printLine(`<span class="comment">command not found: ${main}</span>`);
+  }
 }
 
-/* ======================================================================
-   6. Boot: scan the banner first, then run the console, as one boot sequence
-   ====================================================================== */
-startBannerScan(()=>startConsole());
+function bindShell(){
+  let buffer = "";
+  terminal.addEventListener("click", ()=>shellInput.focus());
+  shellInput.addEventListener("input", ()=>{
+    buffer = shellInput.value;
+    clearPromptLine();
+    printPrompt();
+    document.getElementById("cmd-text").textContent = buffer;
+  });
+  shellInput.addEventListener("keydown", (e)=>{
+    if(e.key === "Enter"){
+      runCommand(buffer);
+      buffer = "";
+      shellInput.value = "";
+      clearPromptLine();
+      printPrompt();
+      e.preventDefault();
+    }else if(e.key === "l" && e.ctrlKey){
+      consoleEl.innerHTML = "";
+      clearPromptLine();
+      printPrompt();
+      e.preventDefault();
+    }else if(e.key === "c" && e.ctrlKey){
+      buffer = "";
+      shellInput.value = "";
+      clearPromptLine();
+      printPrompt();
+      e.preventDefault();
+    }else if(e.key === "ArrowUp"){
+      if(state.histIndex > 0){
+        state.histIndex--;
+        buffer = state.history[state.histIndex];
+        shellInput.value = buffer;
+        clearPromptLine();
+        printPrompt();
+        document.getElementById("cmd-text").textContent = buffer;
+      }
+      e.preventDefault();
+    }else if(e.key === "ArrowDown"){
+      if(state.histIndex < state.history.length - 1){
+        state.histIndex++;
+        buffer = state.history[state.histIndex];
+        shellInput.value = buffer;
+      }else{
+        state.histIndex = state.history.length;
+        buffer = "";
+        shellInput.value = "";
+      }
+      clearPromptLine();
+      printPrompt();
+      document.getElementById("cmd-text").textContent = buffer;
+      e.preventDefault();
+    }
+  });
+}
+
+function bootShell(){
+  printLine(`<span class="comment"># display engineering notes · device / circuit / optics / failure</span>`);
+  printLine(`<span class="comment"># type help for available commands</span>`);
+  printPrompt();
+  shellInput.focus();
+}
+
+startBannerScan(()=>{
+  bindShell();
+  bootShell();
+});
 </script>
 </body>
 </html>
