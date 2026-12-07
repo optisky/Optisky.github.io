@@ -1,67 +1,335 @@
 <!DOCTYPE html>
-<html>
-	<head lang="en">
-		<meta charset = "utf-8" name="viewport" content="width=device-width, initial-scale=1" />
-		<title>River Rush</title>
-		<link rel = "stylesheet" type = "text/css" href = "css/index.css">
-		<script>
-			var _hmt = _hmt || [];
-			(function() {
-			  var hm = document.createElement("script");
-			  hm.src = "https://hm.baidu.com/hm.js?e501becac94049de35757b579827f5c0";
-			  var s = document.getElementsByTagName("script")[0]; 
-			  s.parentNode.insertBefore(hm, s);
-			})();
-		</script>
+<!-- ======================================================================
+     ShowTime personal homepage · terminal style + top-to-bottom row scan
+     Single self-contained file: all CSS / JS inlined. Drop it at the root
+     of a GitHub Pages repo and it works.
+     Layers: window shell -> ASCII banner (row by row) -> console output
+     ====================================================================== -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- Render at device width on mobile; prevent unwanted zoom -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>showtime — terminal home</title>
+<style>
+  /* ---------- Global palette: change these to re-skin the whole page ---------- */
+  :root{
+    --bg:#070a0f;                       /* page background (near black) */
+    --panel:#0d1219;                    /* terminal panel background */
+    --ink:#c9d4cf;                      /* body text color */
+    --green:#33ff66;                    /* primary accent: prompt / cursor / glow */
+    --cyan:#46d7ff;                     /* secondary: username / links */
+    --amber:#ffd166;                    /* banner color 3 */
+    --violet:#b388ff;                   /* banner color 4 */
+    --dim:#5f6f6a;                      /* muted text (comments) */
+    --line:rgba(51,255,102,.14);        /* dividers / borders */
+  }
 
-		
-	</head>
-	<body>
-		<div id = "date-block">TIME</div>
-		<div class = "intro">
-			<!--<h1 id="name"><center><a href="aboutme.html">River Rush</a></center></h1>-->
-			<h1 id="name"><center><a href="aboutme.html">ShowTime</a></center></h1>
-			<p><center id="introduction">欢迎加入</center></p>
-			<!--<p><center id="introduction">received Bachelor degree from <a href="caliton.html">University of Caliton, Baoding (UCB)</a>, China and now is pursuing a Ph.D degree at <a href="cartech.html">Carleton Institute of Technology (Cartech)</a>, US.</center></p>-->
-		</div>
-		<div class = "menubar">
-			<ul>
+  /* ---------- Base reset ---------- */
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    /* Monospace stack: keeps the ASCII art aligned */
+    font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+    display:flex;align-items:center;justify-content:center;  /* center the terminal window */
+    padding:24px;
+    min-height:100vh;
+  }
 
-				<li><a href="Programming.html">Programming</a></li>
-				<li><a href="physics.html">Physics</a></li>
-				<li><a href="photograph.html">Photograph</a></li>
-				<li><a href="inspiration.html">Inspiration</a></li>
-				<li><a href="Collection.html">Collections</a></li>
-				<li><a href="Display/index.html">Display</a></li>
-				<li><a href="time.html">Join us<!--Time--></a></li>
-				<!--<li><a href="collection.html">Collections</a></li>-->
-			</ul>
-		</div>
-		 <!--<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
-         <span id="busuanzi_container_site_pv">本站总访问量<span id="busuanzi_value_site_pv"></span>次</span>
-		 -->
-		 <span style="font-size:10px; color:white"></span>
-	</body>
-	<script type="text/javascript">
-		var month = new Array();
-		month['0'] = 'Jan'; month['1'] = 'Feb'; month['2'] = 'Mar'; month['3'] = 'Apr'; month['4'] = 'May'; month['5'] = 'Jun';
-		month['6'] = 'Jul'; month['7'] = 'Aug'; month['8'] = 'Sep'; month['9'] = 'Oct'; month['10'] = 'Nov'; month['11'] = 'Dec';
-		var day = new Array();
-		day['0'] = 'Sun'; day['1'] = 'Mon'; day['2'] = 'Tue'; day['3'] = 'Wed'; day['4'] = 'Thu'; day['5'] = 'Fri'; day['6'] = 'Sat';
-		var date = new Date();
-		var con = day[date.getDay()];
-		con = con + ' ' + month[date.getMonth()];
-		con = con + ' ' + date.getDate();
-		con = con + ', ' + date.getFullYear();
-		document.getElementById("date-block").innerHTML = con;
-	</script>
-	<script type = "text/javascript">
-		var _hmt = _hmt || [];
-		(function() {
-		  var hm = document.createElement("script");
-		  hm.src = "https://hm.baidu.com/hm.js?e501becac94049de35757b579827f5c0";
-		  var s = document.getElementsByTagName("script")[0]; 
-		  s.parentNode.insertBefore(hm, s);
-		})();
-	</script>
+  /* ---------- CRT decoration layers (decorative only, no pointer events) ---------- */
+  /* Layer 1: horizontal scanline texture */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);
+    mix-blend-mode:overlay;
+  }
+  /* Layer 2: corner vignette, mimics an old monitor */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);
+  }
+
+  /* ---------- Terminal window shell ---------- */
+  .terminal{
+    position:relative;z-index:1;         /* sits above the decoration layers */
+    width:100%;max-width:1080px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 60px rgba(51,255,102,.06);
+    overflow:hidden;
+  }
+
+  /* ---------- Title bar (fake window buttons) ---------- */
+  .titlebar{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 16px;
+    border-bottom:1px solid var(--line);
+    background:rgba(255,255,255,.02);
+  }
+  .dot{width:12px;height:12px;border-radius:50%}
+  .dot.r{background:#ff5f57}   /* red: close */
+  .dot.y{background:#febc2e}   /* yellow: minimize */
+  .dot.g{background:#28c840}   /* green: maximize */
+  .titlebar .path{
+    margin-left:8px;color:var(--dim);font-size:13px;letter-spacing:.03em;
+  }
+
+  /* ---------- Main content area ---------- */
+  .screen{
+    padding:36px 28px 32px;
+    display:flex;flex-direction:column;align-items:center;gap:28px;
+  }
+
+  /* ---------- ASCII banner ----------
+     Each letter is drawn with its own character (s made of s, h made of h...)
+     on a 7-row dot matrix. Rows are stacked vertically with flex so each row
+     can be faded in independently for the scan effect. */
+  .banner{
+    font-size:clamp(7px,1.6vw,15px);   /* scales with viewport: works on phone and desktop */
+    line-height:1.15;
+    letter-spacing:0;
+    white-space:pre;                    /* keep inline spaces so the pattern holds */
+    text-align:center;
+    user-select:none;                   /* no text selection, protects the look */
+    display:flex;flex-direction:column;
+    filter:drop-shadow(0 0 6px rgba(51,255,102,.25));  /* subtle constant glow */
+  }
+  /* Each row is hidden by default and shown via .on — the base of the row scan */
+  .brow{opacity:0;transition:opacity .18s ease}
+  .brow.on{opacity:1}
+  /* The row being scanned gets extra glow, acting as the scan head */
+  .brow.scanning{text-shadow:0 0 10px rgba(51,255,102,.85)}
+  /* Four colors cycling across letters */
+  .banner .g0{color:var(--green)}
+  .banner .g1{color:var(--cyan)}
+  .banner .g2{color:var(--amber)}
+  .banner .g3{color:var(--violet)}
+
+  /* ---------- Tagline ---------- */
+  .tagline{
+    color:var(--dim);font-size:14px;letter-spacing:.18em;text-transform:uppercase;
+  }
+
+  /* ---------- Console output area ---------- */
+  .console{
+    width:100%;max-width:720px;
+    font-size:14.5px;line-height:1.9;
+  }
+  .line{display:flex;flex-wrap:wrap;gap:6px;min-height:1.9em}
+  .prompt{color:var(--green);white-space:nowrap}     /* prompt: guest@showtime:~$ */
+  .prompt .user{color:var(--cyan)}                   /* username inside the prompt */
+  .cmd{color:var(--ink)}                             /* typed command */
+  .comment{color:var(--dim)}                         /* output / notes */
+  .console a{
+    color:var(--cyan);text-decoration:none;
+    border-bottom:1px dashed var(--line);padding:0 2px;
+  }
+  .console a:hover{color:var(--green);border-bottom-color:var(--green)}
+
+  /* ---------- Blinking cursor ---------- */
+  .cursor{
+    display:inline-block;width:9px;height:1.15em;
+    background:var(--green);vertical-align:text-bottom;
+    animation:blink 1s steps(1) infinite;            /* steps(1) = hard on/off, like a real terminal */
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  /* ---------- Bottom-right corner tag ---------- */
+  .footer{
+    position:absolute;bottom:10px;right:16px;
+    color:var(--dim);font-size:11px;
+  }
+
+  /* ---------- Narrow screen adjustments ---------- */
+  @media (max-width:640px){
+    .screen{padding:24px 16px 28px}
+    .banner{font-size:8px;overflow-x:auto}            /* smaller on phones, scroll if needed */
+    .console{font-size:13px}
+  }
+</style>
+</head>
+<body>
+  <main class="terminal" aria-label="personal homepage terminal landing">
+    <!-- Fake window title bar -->
+    <header class="titlebar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="path">zsh — guest@showtime: ~</span>
+    </header>
+
+    <section class="screen">
+      <!-- Banner container: content is generated by JS, stays empty here -->
+      <div class="banner" id="banner" aria-label="showtime"></div>
+      <div class="tagline">Display · Physics · Programming</div>
+
+      <!-- Console container: lines appended by JS -->
+      <div class="console" id="console" aria-live="polite"></div>
+    </section>
+
+    <span class="footer">github.io / knowledge-base</span>
+  </main>
+
+<script>
+/* ======================================================================
+   1. Glyph table: 7 rows x 7 columns dot matrix
+      "#" = lit cell (rendered as the letter itself)
+      "." = empty cell (rendered as a non-breaking space)
+      Add a lowercase key here to support a new letter.
+   ====================================================================== */
+const FONT = {
+  S:[".#####.","#.....#","#......",".#####.","......#","#.....#",".#####."],
+  h:["#......","#......","#......","#####..","#.....#","#.....#","#.....#"],
+  o:[".#####.","#.....#","#.....#","#.....#","#.....#","#.....#",".#####."],
+  w:["#.....#","#.....#","#.....#","#..#..#","#..#..#","##...##",".#...#."],
+  T:["#######","...#...","...#...","...#...","...#...","...#...","...#..."],
+  i:["#######","...#...","...#...","...#...","...#...","...#...","#######"],
+  m:["#.....#","##...##","#.#.#.#","#..#..#","#.....#","#.....#","#.....#"],
+  e:["#######","#......","#......","#####..","#......","#......","#######"]
+};
+
+/* Text to display (change this to retitle; every letter must exist in FONT) */
+const WORD = "ShowTime";
+/* Matrix height, fixed at 7 rows */
+const ROWS = 7;
+
+const bannerEl = document.getElementById("banner");  // banner container
+const rowEls = [];                                    // row DOM nodes, used by the animation
+/* Respect the OS "reduce motion" setting: render static output, skip animation */
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ======================================================================
+   2. Build the banner
+      Approach: stitch each letter's matrix side by side into 7 rows,
+      replace "#" with the letter itself and "." with spaces,
+      then emit one .brow div per row.
+   ====================================================================== */
+(function renderBanner(){
+  /* rows[r] accumulates all HTML fragments for row r */
+  const rows = Array.from({length:ROWS},()=>[]);
+
+  /* Walk letters, then rows, then cells */
+  WORD.split("").forEach((ch, ci)=>{
+    const glyph = FONT[ch];
+    if(!glyph) return;                 // skip missing glyphs instead of throwing
+    glyph.forEach((row, r)=>{
+      row.split("").forEach(c=>{
+        if(c === "#"){
+          /* Lit cell: print the letter itself, color cycling every 4 letters */
+          rows[r].push(`<span class="g${ci%4}">${ch}</span>`);
+        }else{
+          /* Empty cell: non-breaking space keeps cell width identical */
+          rows[r].push("&nbsp;");
+        }
+      });
+      /* Two spaces between letters for letter spacing */
+      rows[r].push("&nbsp;&nbsp;");
+    });
+  });
+
+  /* One div per row, opacity:0 by default, lit up later by the scan */
+  rows.forEach(r=>{
+    const div = document.createElement("div");
+    div.className = "brow";
+    div.innerHTML = r.join("");
+    bannerEl.appendChild(div);
+    rowEls.push(div);
+  });
+})();
+
+/* ======================================================================
+   3. Top-to-bottom row scan
+      Every 200ms light up the next row and drop the highlight from the
+      previous one. Call done() at the end to chain the console output.
+   ====================================================================== */
+function startBannerScan(done){
+  /* Reduced motion: show everything at once and move on */
+  if(reduceMotion){
+    rowEls.forEach(el=>el.classList.add("on"));
+    done();
+    return;
+  }
+
+  let i = 0;                                  // index of the row being scanned
+  const timer = setInterval(()=>{
+    /* Clear the scan highlight on the previous row, keep it lit */
+    if(i > 0) rowEls[i-1].classList.remove("scanning");
+
+    /* All rows done: stop the timer and hand over */
+    if(i >= rowEls.length){
+      clearInterval(timer);
+      done();
+      return;
+    }
+
+    /* Light the current row and mark it as the scan head */
+    rowEls[i].classList.add("on","scanning");
+    i++;
+  }, 200);                                    // <-- scan speed: smaller is faster
+}
+
+/* ======================================================================
+   4. Console content
+      prompt:true  = input line with the prompt
+      prompt:false = indented output line
+      Directory links are placeholders for now; swap in real md paths later.
+   ====================================================================== */
+const LINES = [
+  { prompt:true,  html:'<span class="cmd">cat welcome.md</span>' },
+  { prompt:false, html:'<span class="comment"># display engineering notes · device / circuit / optics / failure</span>' },
+  { prompt:true,  html:'<span class="cmd">ls notes/</span>' },
+  { prompt:false, html:'<a href="#01-circuit">01-circuit/</a>  <a href="#02-device">02-device/</a>  <a href="#03-optics">03-optics/</a>  <a href="#04-failure">04-failure/</a>' },
+  { prompt:true,  html:'<span class="cmd">./enter</span> <span class="comment"># choose a directory</span>' }
+];
+
+const consoleEl = document.getElementById("console");
+
+/* Append one line to the console area */
+function addLine(html, withPrompt){
+  const div = document.createElement("div");
+  div.className = "line";
+  if(withPrompt){
+    /* Input line: prefix with the prompt */
+    div.innerHTML = `<span class="prompt"><span class="user">guest@showtime</span>:~$</span>${html}`;
+  }else{
+    /* Output line: 88px left gutter to align with the prompt */
+    div.innerHTML = `<span style="width:88px"></span>${html}`;
+  }
+  consoleEl.appendChild(div);
+}
+
+/* ======================================================================
+   5. Typed console output
+      Print one line every 480ms, then append a static blinking cursor.
+   ====================================================================== */
+function startConsole(){
+  /* Reduced motion: print everything at once */
+  if(reduceMotion){
+    LINES.forEach(l=>addLine(l.html, l.prompt));
+    return;
+  }
+
+  let i = 0;
+  const timer = setInterval(()=>{
+    /* Done: stop the timer and leave a waiting cursor */
+    if(i >= LINES.length){
+      clearInterval(timer);
+      const cur = document.createElement("div");
+      cur.className = "line";
+      cur.innerHTML = `<span class="prompt"><span class="user">guest@showtime</span>:~$</span><span class="cursor"></span>`;
+      consoleEl.appendChild(cur);
+      return;
+    }
+    addLine(LINES[i].html, LINES[i].prompt);
+    i++;
+  }, 480);                                    // <-- delay between output lines
+}
+
+/* ======================================================================
+   6. Boot: scan the banner first, then run the console, as one boot sequence
+   ====================================================================== */
+startBannerScan(()=>startConsole());
+</script>
+</body>
 </html>
