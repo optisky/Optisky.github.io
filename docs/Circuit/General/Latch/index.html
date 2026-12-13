@@ -13,10 +13,16 @@
   <script>
     window.$docsify = {
       name: '',
-      repo: ''
+      repo: '',
+
+      latex: {
+      inlineMath   : [['$', '$'], ['\\(', '\\)']], // default
+      displayMath  : [['$$', '$$']],               // default
+      }
     }
   </script>
   <!-- Docsify resource -->
   <script src="//cdn.jsdelivr.net/npm/docsify@5"></script>
+  <script src="//cdn.jsdelivr.net/npm/docsify-latex@0"></script>
 </body>
 </html>
