@@ -5,6 +5,7 @@
 > Abstraction within 50 words
 ## 3. Key Application
 ## 4. Operating Principle
+$$\int_0^t{dx}$$
 ## 5. Operating Boundaries
 ## 6. Failure & Mechanisms
 ## 7. Ideal / Non-ideal Characteristics
