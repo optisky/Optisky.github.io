@@ -9,9 +9,7 @@ Just Noticeable Difference (JND)
 ## 3. Key Application
 Gamma of grey level luminance
 ## 4. Operating Principle
-Weber found that the sensation wasn't linear to the intensity of some physical quantities. He suggested that the minimal differences is linear to the intensity itself, written as:
-$$\Delta D=kI$$
-where $k$ is a constant called *Weber's fraction*.
+Weber discovered that sensation does not scale linearly with stimulus intensity。 He proposed that the **j**ust **n**oticeable **d**ifference (JND) is proportional to the stimulus intensity: $\Delta I=kI$, with $k$ being *Weber Fraction*. For example, if Weber fraction is 0.02 for weight, a 2-gram increase is needed to tell the difference from a 100-gram weight.
 ## 5. Operating Boundaries
 ## 6. Failure & Mechanisms
 ## 7. Ideal / Non-ideal Characteristics
