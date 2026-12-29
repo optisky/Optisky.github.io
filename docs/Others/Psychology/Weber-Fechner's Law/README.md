@@ -1,7 +1,7 @@
 # Weber's Law and Fechner's Law
 ## Abstract
 How do we perceive the world? Are physical quantities linearly related to our sensations? Do we perceive the candle as equally bright in the morning and at night? Not at all. A candle can illuminate an entire room, but in bright sunlight its light barely registers.
-![CandleLight](./img/Candlelight.png "Candlelight")
+![CandleLight](./img/Candlelight.png#pic_center=100x )
 ## 1. Input
 The intensity of physical quantity, for example, luminance, weight, etc.
 ## 2. Output
