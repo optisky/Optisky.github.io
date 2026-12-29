@@ -9,6 +9,9 @@ Just Noticeable Difference (JND)
 ## 3. Key Application
 Gamma of grey level luminance
 ## 4. Operating Principle
+Weber found that the sensation wasn't linear to the intensity of some physical quantities. He suggested that the minimal differences is linear to the intensity itself, written as:
+$$\Delta D=kI$$
+where $k$ is a constant called *Weber's fraction*.
 ## 5. Operating Boundaries
 ## 6. Failure & Mechanisms
 ## 7. Ideal / Non-ideal Characteristics
